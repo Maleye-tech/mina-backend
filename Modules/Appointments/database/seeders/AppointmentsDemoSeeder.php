@@ -18,32 +18,23 @@ class AppointmentsDemoSeeder extends Seeder
         // 3 professionnels vérifiés avec charte acceptée
         $professionals = [];
 
-        $professionals[] = $this->createProfessional(
-            'dr.ndiaye@mina.sn',
-            'Dr. Cheikh Ndiaye',
-            'Psychologue clinicien spécialiste du stress étudiant',
-            ProfessionalSpecialty::Psychologue,
-            ['fr', 'wolof'],
-            '+221 77 500 12 34',
-        );
+        foreach ([
+            ['dr.ndiaye@mina.sn', 'Dr. Cheikh Ndiaye', 'Psychologue clinicien spécialiste du stress étudiant', ProfessionalSpecialty::Psychologue, ['fr', 'wolof'], '+221 77 500 12 34'],
+            ['dr.sow@mina.sn', 'Dr. Awa Sow', 'Psychiatre spécialiste des troubles anxieux', ProfessionalSpecialty::Psychiatre, ['fr', 'anglais'], '+221 77 600 34 56'],
+            ['conseiller.diallo@mina.sn', 'M. Amadou Diallo', 'Conseiller d’écoute et accompagnement universitaire', ProfessionalSpecialty::Conseiller, ['fr', 'peul'], '+221 77 700 78 90'],
+        ] as [$email, $name, $bio, $specialty, $languages, $phone]) {
+            $professional = $this->createProfessional($email, $name, $bio, $specialty, $languages, $phone);
 
-        $professionals[] = $this->createProfessional(
-            'dr.sow@mina.sn',
-            'Dr. Awa Sow',
-            'Psychiatre spécialiste des troubles anxieux',
-            ProfessionalSpecialty::Psychiatre,
-            ['fr', 'anglais'],
-            '+221 77 600 34 56',
-        );
+            if ($professional !== null) {
+                $professionals[] = $professional;
+            }
+        }
 
-        $professionals[] = $this->createProfessional(
-            'conseiller.diallo@mina.sn',
-            'M. Amadou Diallo',
-            'Conseiller d’écoute et accompagnement universitaire',
-            ProfessionalSpecialty::Conseiller,
-            ['fr', 'peul'],
-            '+221 77 700 78 90',
-        );
+        if (count($professionals) < 2) {
+            $this->command?->warn('Les comptes professionnels de démonstration ne peuvent pas être créés sans écraser des comptes existants.');
+
+            return;
+        }
 
         // Créneaux sur les 7 prochains jours pour chaque pro
         foreach ($professionals as $pro) {
@@ -169,7 +160,7 @@ class AppointmentsDemoSeeder extends Seeder
         ProfessionalSpecialty $specialty,
         array $languages,
         string $phone
-    ): User {
+    ): ?User {
         $user = User::firstOrCreate(
             ['email' => $email],
             [
@@ -179,6 +170,12 @@ class AppointmentsDemoSeeder extends Seeder
                 'password' => 'password',
             ]
         );
+
+        if (! $user->hasRole(UserRole::Professional)) {
+            $this->command?->warn("Le compte {$user->email} existe déjà avec un autre rôle ; aucun profil professionnel ne sera créé.");
+
+            return null;
+        }
 
         AppointmentProfessional::updateOrCreate(
             ['user_id' => $user->id],

@@ -92,6 +92,31 @@ class MinaCareResourcesTest extends TestCase
         Notification::assertSentTo($user, ProfessionalInvitationNotification::class);
     }
 
+    public function test_admin_cannot_create_a_professional_with_an_existing_student_email(): void
+    {
+        Notification::fake();
+        $student = User::factory()->create([
+            'email' => 'etudiante@example.com',
+            'role' => UserRole::Student,
+        ]);
+        $this->actingAs($this->admin());
+
+        Livewire::test(CreateProfessionalProfile::class)
+            ->fillForm([
+                'account_name' => 'Dr. Awa Sow',
+                'email' => $student->email,
+                'display_name' => 'Dr. Awa Sow',
+                'specialty' => 'psychiatre',
+                'languages' => ['Français'],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['email']);
+
+        $this->assertSame(UserRole::Student, $student->fresh()->role);
+        $this->assertDatabaseMissing('professional_profiles', ['user_id' => $student->id]);
+        $this->assertDatabaseMissing('appointment_professionals', ['user_id' => $student->id]);
+    }
+
     public function test_urgent_alert_admin_list_never_displays_message_content(): void
     {
         $student = User::factory()->create([

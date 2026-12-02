@@ -30,11 +30,15 @@ class MultiRoleRegistrationTest extends TestCase
             ->assertJsonPath('user.role_profile.type', 'student')
             ->assertJsonPath('user.role_profile.study_field', 'Médecine');
 
+        $student = User::query()->where('email', 'awa.diop@example.com')->firstOrFail();
+
         $this->assertDatabaseHas('users', [
             'email' => 'awa.diop@example.com',
             'role' => UserRole::Student->value,
             'study_field' => 'Médecine',
         ]);
+        $this->assertDatabaseMissing('appointment_professionals', ['user_id' => $student->id]);
+        $this->assertDatabaseMissing('professional_profiles', ['user_id' => $student->id]);
     }
 
     public function test_can_register_as_ambassador(): void

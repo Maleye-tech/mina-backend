@@ -95,6 +95,16 @@ class UsersController extends Controller
             || (array_key_exists('is_active', $data) && ! $data['is_active'])
         );
 
+        if (
+            $user->hasRole(UserRole::Student)
+            && array_key_exists('role', $data)
+            && (string) $data['role'] === UserRole::Professional->value
+        ) {
+            throw ValidationException::withMessages([
+                'role' => ['Un compte étudiant ne peut pas être converti en compte professionnel.'],
+            ]);
+        }
+
         if ($removesAdminRights && ! $this->hasAnotherActiveAdmin($user)) {
             $key = array_key_exists('role', $data) && $data['role'] !== UserRole::Admin->value
                 ? 'role'

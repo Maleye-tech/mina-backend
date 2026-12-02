@@ -63,6 +63,22 @@ class UsersManagementTest extends TestCase
         ]);
     }
 
+    public function test_admin_cannot_convert_a_student_account_into_a_professional(): void
+    {
+        $student = User::factory()->create(['role' => UserRole::Student]);
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $token = $admin->createToken('admin-session');
+
+        $this->withToken($token->plainTextToken)
+            ->patchJson("/api/v1/users/{$student->id}", [
+                'role' => UserRole::Professional->value,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['role']);
+
+        $this->assertSame(UserRole::Student, $student->fresh()->role);
+    }
+
     public function test_changing_the_email_resets_verification(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);

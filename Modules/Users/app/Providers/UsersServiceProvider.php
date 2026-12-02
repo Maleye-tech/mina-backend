@@ -3,6 +3,7 @@
 namespace Modules\Users\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\Users\Console\RepairProfessionalRolesCommand;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class UsersServiceProvider extends ModuleServiceProvider
@@ -22,7 +23,9 @@ class UsersServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [
+        RepairProfessionalRolesCommand::class,
+    ];
 
     /**
      * Provider classes to register.

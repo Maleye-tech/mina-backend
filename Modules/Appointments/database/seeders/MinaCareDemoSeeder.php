@@ -81,7 +81,7 @@ class MinaCareDemoSeeder extends Seeder
             ];
 
             foreach ($definitions as $definition) {
-                $user = User::query()->updateOrCreate(
+                $user = User::query()->firstOrCreate(
                     ['email' => $definition['email']],
                     [
                         'name' => $definition['name'],
@@ -91,6 +91,12 @@ class MinaCareDemoSeeder extends Seeder
                         'is_active' => true,
                     ],
                 );
+
+                if (! $user->hasRole(UserRole::Professional)) {
+                    $this->command?->warn("Le compte {$user->email} existe déjà avec un autre rôle ; le seeder ne le convertit pas.");
+
+                    continue;
+                }
 
                 $profile = ProfessionalProfile::query()->updateOrCreate(
                     ['user_id' => $user->id],

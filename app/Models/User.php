@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\HasApiTokens;
 use Modules\Appointments\Models\AppointmentProfessional;
 use Modules\Appointments\Models\AvailabilitySlot;
@@ -87,6 +88,21 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'is_ambassador_verified' => 'boolean',
             'ambassador_training_date' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user): void {
+            if (
+                $user->isDirty('role')
+                && $user->getRawOriginal('role') === UserRole::Student->value
+                && $user->role === UserRole::Professional
+            ) {
+                throw ValidationException::withMessages([
+                    'role' => ['Un compte étudiant ne peut pas être converti en compte professionnel.'],
+                ]);
+            }
+        });
     }
 
     public function consents(): HasMany

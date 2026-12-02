@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Appointments\Models\ProfessionalProfile;
 use Modules\Appointments\Notifications\ProfessionalInvitationNotification;
 use Modules\Appointments\Services\ProfessionalProfileService;
@@ -22,6 +23,12 @@ class CreateProfessionalProfile extends CreateRecord
     protected function handleRecordCreation(array $data): Model
     {
         return DB::transaction(function () use ($data): ProfessionalProfile {
+            if (User::query()->where('email', $data['email'])->exists()) {
+                throw ValidationException::withMessages([
+                    'email' => ['Un compte existe déjà avec cette adresse e-mail. Utilisez une autre adresse pour inviter un professionnel.'],
+                ]);
+            }
+
             $user = User::query()->create([
                 'name' => $data['account_name'],
                 'email' => $data['email'],
