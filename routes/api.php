@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\FeatureConfigController;
 use App\Http\Controllers\PrivacyController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/config/features', FeatureConfigController::class)->name('config.features');
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -13,7 +16,7 @@ Route::get('/v1/health', function () {
     try {
         DB::connection()->getPdo();
         $dbStatus = 'connected';
-    } catch (\Throwable $e) {
+    } catch (Throwable $e) {
         $dbStatus = 'disconnected';
     }
 

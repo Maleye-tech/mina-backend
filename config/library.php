@@ -4,6 +4,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Activation de la bibliothèque
+    |--------------------------------------------------------------------------
+    |
+    | Permet de masquer entièrement la bibliothèque (API et administration)
+    | sans supprimer les données existantes.
+    |
+    */
+
+    'enabled' => (bool) env('LIBRARY_ENABLED', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Disque de stockage des fichiers audio
     |--------------------------------------------------------------------------
     |

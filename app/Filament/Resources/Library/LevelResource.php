@@ -31,6 +31,11 @@ class LevelResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function canAccess(): bool
+    {
+        return (bool) config('library.enabled', true) && parent::canAccess();
+    }
+
     public static function form(Schema $schema): Schema
     {
         return LevelForm::configure($schema);

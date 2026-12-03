@@ -40,7 +40,7 @@ class ClinicalCaseAttemptTest extends TestCase
     }
 
     /**
-     * Créer un cas clinique publié (contexte ouest-africain fictif) avec des
+     * Créer un cas clinique publié (contexte local fictif) avec des
      * étapes explicitement libellées.
      *
      * @return array{0: ClinicalCase, 1: array<int, ClinicalCaseStep>}

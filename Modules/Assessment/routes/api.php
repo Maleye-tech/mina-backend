@@ -66,7 +66,7 @@ Route::middleware([
     });
 
     /*
-     * Cas cliniques adaptés à l'Afrique de l'Ouest (contexte local fictif) :
+     * Cas cliniques adaptés au contexte local (contexte fictif) :
      * catalogue, puis tentatives en étapes avec corrigés révélés
      * progressivement.
      */

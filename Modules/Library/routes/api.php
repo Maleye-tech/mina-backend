@@ -5,8 +5,9 @@ use Modules\Library\Http\Controllers\ContentController;
 use Modules\Library\Http\Controllers\OfflineManifestController;
 use Modules\Library\Http\Controllers\PodcastController;
 use Modules\Library\Http\Controllers\TaxonomyController;
+use Modules\Library\Http\Middleware\EnsureLibraryEnabled;
 
-Route::middleware(['auth:sanctum', 'abilities:full-access'])->prefix('v1')->group(function () {
+Route::middleware([EnsureLibraryEnabled::class, 'auth:sanctum', 'abilities:full-access'])->prefix('v1')->group(function () {
     Route::get('library/subjects', [TaxonomyController::class, 'subjects'])->name('library.subjects');
     Route::get('library/levels', [TaxonomyController::class, 'levels'])->name('library.levels');
 

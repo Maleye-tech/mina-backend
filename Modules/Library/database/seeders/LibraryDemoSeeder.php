@@ -43,7 +43,7 @@ class LibraryDemoSeeder extends Seeder
             [
                 'slug' => 'pathologies-medicales',
                 'name' => 'Pathologies médicales',
-                'description' => 'Maladies infectieuses, métaboliques et chroniques fréquentes en Afrique de l’Ouest.',
+                'description' => 'Maladies infectieuses, métaboliques et chroniques fréquentes en Afrique.',
                 'color' => '#f59e0b',
             ],
             [
@@ -191,7 +191,7 @@ HTML,
                 'level' => 'quatrieme-annee',
                 'type' => 'course',
                 'title' => 'Antibiotiques : les 8 molécules à maîtriser',
-                'description' => 'Spectres, posologies et pièges des antibiotiques les plus prescrits en Afrique de l’Ouest.',
+                'description' => 'Spectres, posologies et pièges des antibiotiques les plus prescrits en Afrique.',
                 'body' => <<<'HTML'
 <h2>Bêtalactamines</h2>
 <ul>

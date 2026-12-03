@@ -29,6 +29,10 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->brandName('Mina Admin')
+            ->brandLogo(fn (): ?string => file_exists(public_path('images/logo-mina.svg'))
+                ? asset('images/logo-mina.svg')
+                : null)
             ->login()
             ->multiFactorAuthentication(
                 [AppAuthentication::make()->recoverable()],
