@@ -22,7 +22,8 @@ class ConversationResource extends JsonResource
         $participant = $this->participant_one_id === $user?->id
             ? $this->participantTwo
             : $this->participantOne;
-        $anonymousStudent = $user?->hasRole(UserRole::Professional)
+        $viewerIsCaregiver = $user?->hasRole(UserRole::Professional, UserRole::Ambassador) ?? false;
+        $anonymousStudent = $viewerIsCaregiver
             && $participant->hasRole(UserRole::Student)
             ? AnonymousStudentResource::make($participant)->resolve()
             : null;

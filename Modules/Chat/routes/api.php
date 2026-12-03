@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Chat\Http\Controllers\AmbassadorController;
 use Modules\Chat\Http\Controllers\ConversationController;
 use Modules\Chat\Http\Controllers\MessageController;
 
@@ -19,6 +20,12 @@ Route::middleware([
     Route::post('chat/request-ambassador', [ConversationController::class, 'requestAmbassador'])
         ->middleware('role:student')
         ->name('conversations.request-ambassador');
+
+    // Alias cible de l'espace Care : liste et orientation vers un ambassadeur.
+    Route::prefix('care/ambassadors')->name('ambassadors.')->middleware('role:student')->group(function (): void {
+        Route::get('/', [AmbassadorController::class, 'index'])->name('index');
+        Route::post('request', [ConversationController::class, 'requestAmbassador'])->name('request');
+    });
 
     Route::middleware('role:student,ambassador,professional')->prefix('conversations')->name('conversations.')->group(function (): void {
         /*

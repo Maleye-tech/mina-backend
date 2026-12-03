@@ -49,7 +49,10 @@ class ChatEnhancementsApiTest extends TestCase
     public function test_student_can_request_ambassador_orientation(): void
     {
         $student = $this->userWithRole(UserRole::Student);
-        $ambassador = $this->userWithRole(UserRole::Ambassador, ['pseudonym' => 'Amba-Fatou']);
+        $ambassador = $this->userWithRole(UserRole::Ambassador, [
+            'pseudonym' => 'Amba-Fatou',
+            'is_ambassador_verified' => true,
+        ]);
 
         $response = $this->withToken($this->tokenFor($student))
             ->postJson('/api/v1/chat/request-ambassador')

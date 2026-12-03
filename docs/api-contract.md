@@ -175,17 +175,15 @@ psychosociale).
 
 ## 3. Espace Étudiant
 
-> Note d'implémentation : les chemins `care/*` ci-dessous sont les chemins
-> **cibles** (étape 3). Le comportement existe déjà sous les alias legacy
-> `/api/v1/appointments*`, `/api/professionals*` et `/api/alerts` (voir §8).
-> Les marqueurs 🚧 indiquent un alias à créer, pas une fonctionnalité à
-> réécrire.
+> Note d'implémentation : les chemins `care/*` ont été ajoutés à l'étape 3
+> comme alias canoniques. Les anciens chemins `/api/v1/appointments*`,
+> `/api/professionals*` et `/api/alerts` restent disponibles (voir §8).
 
 ### 3.1 Ambassadeurs (premier contact)
 
-#### 3.1.1 `GET /care/ambassadors` 🚧
+#### 3.1.1 `GET /care/ambassadors` ✅
 
-Liste des ambassadeurs formés et disponibles.
+Liste des ambassadeurs **vérifiés** (formés) et actifs, triés par pseudonyme.
 
 - **Rôle** : `student`.
 - **Query** : `per_page` (1..50, défaut 20).
@@ -202,8 +200,7 @@ Liste des ambassadeurs formés et disponibles.
       "is_verified": true,
       "training_date": "2026-10-01",
       "university": "Université de Yaoundé I",
-      "languages": ["Français", "Anglais"],
-      "is_available": true
+      "is_active": true
     }
   ],
   "links": { "first": "...", "last": "...", "prev": null, "next": null },
@@ -213,10 +210,10 @@ Liste des ambassadeurs formés et disponibles.
 
 - **Erreurs** : `401`, `403` (rôle), `422` (`per_page`), `429`.
 
-#### 3.1.2 `POST /care/ambassadors/request` 🚧
+#### 3.1.2 `POST /care/ambassadors/request` ✅
 
-Oriente automatiquement l'étudiant vers un ambassadeur formé et ouvre (ou
-retrouve) la conversation. Alias cible de l'implémentation actuelle
+Oriente automatiquement l'étudiant vers un ambassadeur vérifié et actif, puis
+ouvre (ou retrouve) la conversation. Alias de
 `POST /api/v1/chat/request-ambassador` ✅.
 
 - **Rôle** : `student`.
@@ -251,7 +248,7 @@ retrouve) la conversation. Alias cible de l'implémentation actuelle
 
 ### 3.2 Professionnels de santé
 
-#### 3.2.1 `GET /care/professionals` 🚧
+#### 3.2.1 `GET /care/professionals` ✅
 
 Liste des profils professionnels vérifiés et actifs.
 
@@ -289,7 +286,7 @@ Liste des profils professionnels vérifiés et actifs.
 
 - **Erreurs** : `401`, `422` (`per_page`, `specialty`), `429`.
 
-#### 3.2.2 `GET /care/professionals/{id}/slots` 🚧
+#### 3.2.2 `GET /care/professionals/{id}/slots` ✅
 
 Créneaux disponibles d'un professionnel vérifié.
 
@@ -318,7 +315,7 @@ Créneaux disponibles d'un professionnel vérifié.
 
 ### 3.3 Rendez-vous Care
 
-#### 3.3.1 `POST /care/appointments` 🚧
+#### 3.3.1 `POST /care/appointments` ✅
 
 Réserve un créneau auprès d'un professionnel.
 
@@ -377,7 +374,7 @@ Réserve un créneau auprès d'un professionnel.
   `422` (`availability_slot_id` requis/inexistant, `reason` > 255,
   « Ce créneau horaire n’est plus disponible. »), `429`.
 
-#### 3.3.2 `GET /care/appointments` 🚧
+#### 3.3.2 `GET /care/appointments` ✅
 
 Historique des rendez-vous de l'étudiant.
 
@@ -386,7 +383,7 @@ Historique des rendez-vous de l'étudiant.
 - **Réponse `200`** : collection paginée de `CareAppointmentResource` (§3.3.1).
 - **Erreurs** : `401`, `422`, `429`.
 
-#### 3.3.3 `GET /care/appointments/{id}` 🚧
+#### 3.3.3 `GET /care/appointments/{id}` ✅
 
 Détail d'un rendez-vous.
 
@@ -394,7 +391,7 @@ Détail d'un rendez-vous.
 - **Réponse `200`** : `{ "data": CareAppointmentResource }`.
 - **Erreurs** : `401`, `403`, `404`, `429`.
 
-#### 3.3.4 `POST /care/appointments/{id}/cancel` 🚧
+#### 3.3.4 `POST /care/appointments/{id}/cancel` ✅
 
 Annule un rendez-vous étudiant.
 
@@ -412,7 +409,7 @@ Annule un rendez-vous étudiant.
 - **Erreurs** : `401`, `403`, `404`, `422`
   (« Ce rendez-vous ne peut plus être annulé. »), `429`.
 
-#### 3.3.5 `POST /care/appointments/{id}/accept-proposal` 🚧
+#### 3.3.5 `POST /care/appointments/{id}/accept-proposal` ✅
 
 Accepte le nouveau créneau proposé par le professionnel.
 
@@ -430,7 +427,7 @@ Accepte le nouveau créneau proposé par le professionnel.
 - **Erreurs** : `401`, `403`, `404`, `422`
   (« Aucune proposition de créneau n’est en attente pour ce rendez-vous. »), `429`.
 
-#### 3.3.6 `GET /care/appointments/{id}/messages` 🚧
+#### 3.3.6 `GET /care/appointments/{id}/messages` ✅
 
 Messages du rendez-vous. Marque les messages reçus comme lus.
 
@@ -454,7 +451,7 @@ Messages du rendez-vous. Marque les messages reçus comme lus.
 
 - **Erreurs** : `401`, `403`, `404`, `429`.
 
-#### 3.3.7 `POST /care/appointments/{id}/messages` 🚧
+#### 3.3.7 `POST /care/appointments/{id}/messages` ✅
 
 Envoie un message dans le chat du rendez-vous.
 
@@ -480,7 +477,7 @@ Envoie un message dans le chat du rendez-vous.
   (« Le tchat est fermé après la fin de la séance. ... »), `404`,
   `422` (`body`), `429` (30/min).
 
-#### 3.3.8 `POST /care/alerts` 🚧
+#### 3.3.8 `POST /care/alerts` ✅
 
 Crée une alerte d'urgence destinée à l'équipe d'écoute.
 
@@ -886,9 +883,9 @@ Identique au §3.4, avec la garantie d'anonymat suivante.
   - `name` **doit** valoir le pseudonyme (compatibilité de champ).
   - Aucun champ `email`, `phone`, `university` n'est exposé.
 
-> ⚠️ État actuel : `ConversationResource` n'anonymise que pour le rôle
-> `professional` (`AnonymousStudentResource`). La correction pour le rôle
-> `ambassador` est prévue à l'étape 3. Le contrat ci-dessus est la cible.
+> ✅ Implémenté à l'étape 3 : `ConversationResource` anonymise désormais les
+> étudiants pour les rôles `professional` **et** `ambassador`
+> (`AnonymousStudentResource`).
 
 - **Erreurs** : `401`, `403`, `404`, `429`.
 
@@ -1166,9 +1163,8 @@ Note confidentielle de séance (accessible après confirmation).
 - Les ressources `AnonymousStudentResource` exposent seulement
   `{ "id": "anon_<16 hex>", "pseudonym": "..." }`.
 - `CareAppointmentResource.student`, `UrgentAlertResource.student` et les
-  conversations vues par un professionnel utilisent cette ressource.
-- **Cible étape 3** : appliquer le même anonymat aux conversations vues par un
-  **ambassadeur** (actuellement seule la vue professionnel est anonymisée).
+  conversations vues par un professionnel **ou un ambassadeur** utilisent cette
+  ressource (corrigé à l'étape 3).
 
 ### 6.2 Détection de crise
 
@@ -1229,12 +1225,13 @@ Note confidentielle de séance (accessible après confirmation).
 
 | Cible `/api/v1` | Alias legacy actuel | Statut |
 | --- | --- | --- |
-| `/api/v1/care/professionals` | `/api/professionals` | à ajouter (étape 3) |
-| `/api/v1/care/professionals/{id}/slots` | `/api/professionals/{id}/slots` | à ajouter |
-| `/api/v1/care/appointments*` | `/api/appointments*` | à ajouter |
-| `/api/v1/care/alerts` | `/api/alerts` | à ajouter |
-| `/api/v1/pro/alerts` | `/api/pro/alerts` | à ajouter (alias `/api/v1` déjà présent) |
-| `/api/v1/care/ambassadors/request` | `/api/v1/chat/request-ambassador` | cible |
+| `/api/v1/care/professionals` | `/api/professionals` | ✅ ajouté (étape 3) |
+| `/api/v1/care/professionals/{id}/slots` | `/api/professionals/{id}/slots` | ✅ ajouté (étape 3) |
+| `/api/v1/care/appointments*` | `/api/appointments*` | ✅ ajouté (étape 3) |
+| `/api/v1/care/alerts` | `/api/alerts` | ✅ ajouté (étape 3) |
+| `/api/v1/care/ambassadors` | — (nouveau) | ✅ ajouté (étape 3) |
+| `/api/v1/care/ambassadors/request` | `/api/v1/chat/request-ambassador` | ✅ ajouté (étape 3) |
+| `/api/v1/pro/alerts` | `/api/pro/alerts` | ✅ déjà présent sous `/api/v1` |
 
 Règle : on **ajoute** les nouveaux chemins sans supprimer les alias existants
 tant que le frontend n'a pas migré. Aucun `migrate:fresh`, `rollback` ou
@@ -1244,12 +1241,13 @@ suppression de table n'est autorisé sur la base partagée.
 
 ## 9. Points à valider
 
-1. **Liste exacte des routes** attendues pour l'espace ambassadeur : le contrat
-   ne prévoit que les conversations. Faut-il une liste d'étudiants suivis, un
-   tableau de bord ou des statistiques ?
-2. **Champs de `GET /care/ambassadors`** : le contrat propose `pseudonym`,
-   `is_verified`, `training_date`, `university`, `languages`, `is_available`.
-   Confirmer lesquels sont exposés à l'étudiant.
+1. **Routes de l'espace ambassadeur** : l'étape 3 couvre la liste et
+   l'orientation (`/care/ambassadors`, `/care/ambassadors/request`) ainsi que
+   les conversations. Faut-il une liste d'étudiants suivis, un tableau de bord
+   ou des statistiques ?
+2. ✅ **Champs de `GET /care/ambassadors`** : arrêtés à `id`, `pseudonym`,
+   `role`, `role_label`, `is_verified`, `training_date`, `university`,
+   `is_active`.
 3. **`GET /me/space`** : conserver ce chemin cible ou garder
    `GET /api/auth/me` comme seul endpoint ?
 4. **Disclaimer** : confirmer le remplacement de
@@ -1257,5 +1255,5 @@ suppression de table n'est autorisé sur la base partagée.
    « Ce résultat est une orientation, pas un diagnostic » (étape 5).
 5. **Anatomie 3D** : préciser le fournisseur, les endpoints et les variables
    d'environnement avant d'étendre le contrat.
-6. **Base `{APP_URL}/api/v1`** : valider le préfixe unique pour Care,
-   Ambassadeur et Professionnel.
+6. ✅ **Base `{APP_URL}/api/v1`** : retenue pour Care, Ambassadeur et
+   Professionnel, avec conservation des alias legacy.

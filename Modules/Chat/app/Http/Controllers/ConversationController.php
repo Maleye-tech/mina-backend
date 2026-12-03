@@ -114,6 +114,7 @@ class ConversationController extends Controller
         $ambassador = User::query()
             ->where('role', UserRole::Ambassador->value)
             ->where('is_active', true)
+            ->where('is_ambassador_verified', true)
             ->where('id', '!=', $user->id)
             ->inRandomOrder()
             ->first();

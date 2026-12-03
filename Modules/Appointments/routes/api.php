@@ -95,30 +95,37 @@ $registerProfessionalRoutes = function (string $prefix = ''): void {
 $registerProfessionalRoutes();
 $registerProfessionalRoutes('v1');
 
+$registerStudentCareRoutes = function (string $pathPrefix = '', string $namePrefix = ''): void {
+    $path = $pathPrefix === '' ? '' : $pathPrefix.'/';
+
+    Route::prefix($path.'professionals')->name($namePrefix.'professionals.')->group(function (): void {
+        Route::get('/', [StudentCareController::class, 'professionals'])->name('index');
+        Route::get('{id}/slots', [StudentCareController::class, 'slots'])->name('slots');
+    });
+
+    Route::prefix($path.'appointments')->name($namePrefix.'appointments.')->group(function (): void {
+        Route::get('/', [StudentCareController::class, 'appointments'])->name('index');
+        Route::get('{id}', [StudentCareController::class, 'show'])->name('show');
+        Route::post('/', [StudentCareController::class, 'book'])->middleware('role:student')->name('book');
+        Route::post('{id}/cancel', [StudentCareController::class, 'cancel'])->name('cancel');
+        Route::post('{id}/accept-proposal', [StudentCareController::class, 'acceptProposal'])->name('accept-proposal');
+
+        Route::get('{id}/messages', [StudentCareController::class, 'messages'])->name('messages.index');
+        Route::post('{id}/messages', [StudentCareController::class, 'sendMessage'])
+            ->middleware('throttle:30,1')
+            ->name('messages.store');
+    });
+
+    Route::post($path.'alerts', [StudentCareController::class, 'alert'])
+        ->middleware(['role:student', 'throttle:5,1'])
+        ->name($namePrefix.'alerts.store');
+};
+
 Route::middleware([
     'auth:sanctum',
     'abilities:full-access',
     'throttle:60,1',
-])->group(function (): void {
-    Route::prefix('professionals')->group(function (): void {
-        Route::get('/', [StudentCareController::class, 'professionals'])->name('care.professionals.index');
-        Route::get('{id}/slots', [StudentCareController::class, 'slots'])->name('care.professionals.slots');
-    });
-
-    Route::prefix('appointments')->group(function (): void {
-        Route::get('/', [StudentCareController::class, 'appointments'])->name('care.appointments.index');
-        Route::get('{id}', [StudentCareController::class, 'show'])->name('care.appointments.show');
-        Route::post('/', [StudentCareController::class, 'book'])->middleware('role:student')->name('care.appointments.book');
-        Route::post('{id}/cancel', [StudentCareController::class, 'cancel'])->name('care.appointments.cancel');
-        Route::post('{id}/accept-proposal', [StudentCareController::class, 'acceptProposal'])->name('care.appointments.accept-proposal');
-
-        Route::get('{id}/messages', [StudentCareController::class, 'messages'])->name('care.appointments.messages.index');
-        Route::post('{id}/messages', [StudentCareController::class, 'sendMessage'])
-            ->middleware('throttle:30,1')
-            ->name('care.appointments.messages.store');
-    });
-
-    Route::post('alerts', [StudentCareController::class, 'alert'])
-        ->middleware(['role:student', 'throttle:5,1'])
-        ->name('care.alerts.store');
+])->group(function () use ($registerStudentCareRoutes): void {
+    $registerStudentCareRoutes('', 'care.');
+    $registerStudentCareRoutes('v1/care', 'v1.care.');
 });
