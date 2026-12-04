@@ -22,6 +22,7 @@ class AmbassadorResource extends JsonResource
             'role' => $this->role->value,
             'role_label' => $this->role->label(),
             'is_verified' => (bool) $this->is_ambassador_verified,
+            'is_available' => (bool) $this->is_available_for_chat,
             'training_date' => $this->ambassador_training_date?->toDateString(),
             'university' => $this->university,
             'is_active' => (bool) $this->is_active,

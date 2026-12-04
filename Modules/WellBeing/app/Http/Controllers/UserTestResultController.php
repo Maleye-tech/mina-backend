@@ -3,6 +3,8 @@
 namespace Modules\WellBeing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Services\MentalHealthAuditLogger;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 use Modules\WellBeing\Http\Requests\IndexTestResultsRequest;
@@ -36,11 +38,20 @@ class UserTestResultController extends Controller
     /**
      * Détail d'un résultat : propriétaire ou administrateur uniquement.
      */
-    public function show(UserTestResult $result): UserTestResultResource
+    public function show(Request $request, UserTestResult $result): UserTestResultResource
     {
         Gate::authorize('view', $result);
 
         $result->load(['test', 'user']);
+
+        app(MentalHealthAuditLogger::class)->logAccess(
+            $request->user(),
+            $result->user,
+            'user_test_result',
+            $result->id,
+            'view',
+            $request,
+        );
 
         return UserTestResultResource::make($result);
     }

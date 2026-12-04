@@ -52,6 +52,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'partner_position',
         'ambassador_training_date',
         'is_ambassador_verified',
+        'is_available_for_chat',
     ];
 
     protected $hidden = [
@@ -86,6 +87,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'email_notifications' => 'boolean',
             'push_notifications' => 'boolean',
             'is_ambassador_verified' => 'boolean',
+            'is_available_for_chat' => 'boolean',
             'ambassador_training_date' => 'datetime',
         ];
     }

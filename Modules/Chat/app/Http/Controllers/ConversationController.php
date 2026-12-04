@@ -115,6 +115,7 @@ class ConversationController extends Controller
             ->where('role', UserRole::Ambassador->value)
             ->where('is_active', true)
             ->where('is_ambassador_verified', true)
+            ->where('is_available_for_chat', true)
             ->where('id', '!=', $user->id)
             ->inRandomOrder()
             ->first();
@@ -150,15 +151,17 @@ class ConversationController extends Controller
             ->where(fn (Builder $query) => $query
                 ->where('participant_one_id', $user->id)
                 ->orWhere('participant_two_id', $user->id))
-            ->with(['participantOne', 'participantTwo', 'lastMessage', 'appointment']);
+            ->with(['participantOne', 'participantTwo', 'lastMessage', 'appointment', 'escalationProfessional']);
 
         if ($user->hasRole(UserRole::Professional)) {
-            $query->whereHas('appointment', fn (Builder $query) => $query
-                ->where('professional_user_id', $user->id)
-                ->whereIn('status', [
-                    AppointmentStatus::Confirmed->value,
-                    AppointmentStatus::Completed->value,
-                ]));
+            $query->where(fn (Builder $query) => $query
+                ->whereHas('appointment', fn (Builder $query) => $query
+                    ->where('professional_user_id', $user->id)
+                    ->whereIn('status', [
+                        AppointmentStatus::Confirmed->value,
+                        AppointmentStatus::Completed->value,
+                    ]))
+                ->orWhereNotNull('escalated_from_conversation_id'));
         }
 
         return $query->withCount(['messages as unread_count' => fn (Builder $query) => $query

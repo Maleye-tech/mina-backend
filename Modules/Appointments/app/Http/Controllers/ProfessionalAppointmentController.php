@@ -4,6 +4,7 @@ namespace Modules\Appointments\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\MentalHealthAuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -279,6 +280,15 @@ class ProfessionalAppointmentController extends Controller
 
         if ($note) {
             Gate::authorize('view', $note);
+
+            app(MentalHealthAuditLogger::class)->logAccess(
+                $user,
+                $appointment->student,
+                'session_note',
+                $note->id,
+                'view',
+                $request,
+            );
         }
 
         return response()->json([

@@ -42,6 +42,15 @@ class ConversationResource extends JsonResource
             'is_with_ambassador' => (bool) $this->is_with_ambassador,
             'crisis_flagged_at' => $this->crisis_flagged_at?->toIso8601String(),
             'status' => $this->status,
+            'escalation' => [
+                'from_conversation_id' => $this->escalated_from_conversation_id,
+                'to_conversation_id' => $this->relationLoaded('escalatedTo') ? $this->escalatedTo->first()?->id : null,
+                'professional_id' => $this->escalation_professional_id,
+                'professional_name' => $this->escalationProfessional?->name,
+                'proposed_at' => $this->escalation_proposed_at?->toIso8601String(),
+                'escalated_at' => $this->escalated_at?->toIso8601String(),
+                'requires_student_consent' => $this->status === 'escalation_proposed',
+            ],
             'unread_count' => (int) ($this->unread_count ?? $this->unreadCountFor($request->user())),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

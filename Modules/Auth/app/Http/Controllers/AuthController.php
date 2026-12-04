@@ -464,6 +464,7 @@ class AuthController extends Controller
                 'faculty' => $user->faculty,
                 'faculty_id' => $user->faculty_id,
                 'is_verified' => (bool) $user->is_ambassador_verified,
+                'is_available' => (bool) $user->is_available_for_chat,
                 'training_date' => $user->ambassador_training_date,
                 'onboarding_completed' => $user->onboarding_completed_at !== null,
             ],

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Chat\Http\Controllers\AmbassadorController;
 use Modules\Chat\Http\Controllers\ConversationController;
+use Modules\Chat\Http\Controllers\EscalationController;
 use Modules\Chat\Http\Controllers\MessageController;
 
 /*
@@ -34,6 +35,17 @@ Route::middleware([
         Route::get('/', [ConversationController::class, 'index'])->name('index');
         Route::post('/', [ConversationController::class, 'store'])->name('store');
         Route::get('/{conversation}', [ConversationController::class, 'show'])->name('show');
+
+        /*
+         * Escalade ambassadeur → professionnel : l'ambassadeur propose, l'étudiant accepte.
+         * Aucun accès professionnel n'est ouvert avant le consentement de l'étudiant.
+         */
+        Route::post('/{conversation}/escalation', [EscalationController::class, 'propose'])
+            ->middleware('role:ambassador')
+            ->name('escalation.propose');
+        Route::post('/{conversation}/escalation/accept', [EscalationController::class, 'accept'])
+            ->middleware('role:student')
+            ->name('escalation.accept');
 
         /*
          * Messages d'une conversation : consultation, envoi, suppression, signalement.

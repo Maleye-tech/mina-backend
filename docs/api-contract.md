@@ -1,4 +1,4 @@
-# Contrat d'API — Mina Care (étapes 3 à 5)
+# Contrat d'API — Mina Care (étapes 3 à 5 + étape 3 révisée)
 
 > Statut : **document de référence**. Il décrit le contrat cible des espaces
 > Étudiant, Ambassadeur et Professionnel. Il ne crée aucune route, migration
@@ -181,7 +181,8 @@ psychosociale).
 
 #### 3.1.1 `GET /care/ambassadors` ✅
 
-Liste des ambassadeurs **vérifiés** (formés) et actifs, triés par pseudonyme.
+Liste des ambassadeurs **vérifiés** (formés), actifs et disponibles pour le chat
+(`is_available_for_chat=true`), triés par pseudonyme.
 
 - **Rôle** : `student`.
 - **Query** : `per_page` (1..50, défaut 20).
@@ -196,6 +197,7 @@ Liste des ambassadeurs **vérifiés** (formés) et actifs, triés par pseudonyme
       "role": "ambassador",
       "role_label": "Ambassadeur",
       "is_verified": true,
+      "is_available": true,
       "training_date": "2026-10-01",
       "university": "Université de Yaoundé I",
       "is_active": true
@@ -210,7 +212,8 @@ Liste des ambassadeurs **vérifiés** (formés) et actifs, triés par pseudonyme
 
 #### 3.1.2 `POST /care/ambassadors/request` ✅
 
-Oriente automatiquement l'étudiant vers un ambassadeur vérifié et actif, puis
+Oriente automatiquement l'étudiant vers un ambassadeur vérifié, actif et
+disponible pour le chat, puis
 ouvre (ou retrouve) la conversation. Alias de
 `POST /api/v1/chat/request-ambassador` ✅.
 
@@ -235,6 +238,15 @@ ouvre (ou retrouve) la conversation. Alias de
     "is_with_ambassador": true,
     "crisis_flagged_at": null,
     "status": "active",
+    "escalation": {
+      "from_conversation_id": null,
+      "to_conversation_id": null,
+      "professional_id": null,
+      "professional_name": null,
+      "proposed_at": null,
+      "escalated_at": null,
+      "requires_student_consent": false
+    },
     "unread_count": 0,
     "created_at": "2026-12-03T10:00:00+00:00"
   }
@@ -312,6 +324,13 @@ Créneaux disponibles d'un professionnel vérifié.
 - **Erreurs** : `401`, `404` (professionnel introuvable/non vérifié), `429`.
 
 ### 3.3 Rendez-vous Care
+
+> **Flux canonique** : `professional_profiles` + `availability_slots` +
+> `StudentCareController` (routes `/care/*` ci-dessous). Le flux legacy
+> (`appointment_slots`, `appointment_availabilities`,
+> `appointment_professionals`, `AppointmentsController` et routes
+> `/appointments*`) est **gelé/déprécié** : conservé pour compatibilité,
+> aucune évolution fonctionnelle, aucune donnée supprimée.
 
 #### 3.3.1 `POST /care/appointments` ✅
 
@@ -552,6 +571,15 @@ Crée une alerte d'urgence destinée à l'équipe d'écoute.
       "is_with_ambassador": false,
       "crisis_flagged_at": null,
       "status": "active",
+      "escalation": {
+        "from_conversation_id": null,
+        "to_conversation_id": null,
+        "professional_id": null,
+        "professional_name": null,
+        "proposed_at": null,
+        "escalated_at": null,
+        "requires_student_consent": false
+      },
       "unread_count": 1,
       "created_at": "2026-12-10T13:00:00+00:00"
     }
@@ -638,6 +666,46 @@ Ouvre ou retrouve une conversation directe.
 ```
 
 - **Erreurs** : `401`, `403`, `404`, `422`.
+
+#### 3.4.8 `POST /conversations/{conversation}/escalation` ✅
+
+Un ambassadeur propose un **relais professionnel** à l'étudiant. La proposition
+n'ouvre **aucun accès** du professionnel à la conversation ou aux messages :
+l'étudiant doit d'abord accepter. Une notification est envoyée au professionnel
+ciblé.
+
+- **Rôle** : `ambassador`, participant à une conversation
+  `is_with_ambassador=true`.
+- **Corps** : `{ "professional_id": 7 }` (professionnel actif et vérifié).
+- **Réponse `200`** : `{ "message": "...", "data": ConversationResource }` avec
+  `status="escalation_proposed"`, `escalation.professional_id` et
+  `escalation.requires_student_consent=true`.
+- **Erreurs** : `401`, `403`, `404`, `422`, `429`.
+
+#### 3.4.9 `POST /conversations/{conversation}/escalation/accept` ✅
+
+L'étudiant accepte le relais. La conversation ambassadeur passe en statut
+`escaladee` et une **nouvelle conversation** étudiant ↔ professionnel est créée
+avec `escalated_from_conversation_id` pointant vers l'originale. Le
+professionnel est notifié. Un journal d'audit est écrit
+(`mental_health_audit_logs`, action `escalation_consent`), sans contenu de
+message.
+
+- **Rôle** : `student`, destinataire de la proposition.
+- **Corps** : aucun.
+- **Réponse `201`** :
+
+```json
+{
+  "message": "Vous avez accepté le relais professionnel. Une nouvelle discussion sécurisée avec le professionnel est ouverte.",
+  "data": {
+    "original": { "...": "ConversationResource status=escaladee" },
+    "conversation": { "...": "ConversationResource status=active" }
+  }
+}
+```
+
+- **Erreurs** : `401`, `403`, `404`, `429`.
 
 ### 3.5 Bien-être et tests mentaux (WellBeing)
 
@@ -897,6 +965,22 @@ Identique au §3.4, avec la garantie d'anonymat suivante.
 
 Cf. §3.1.2. L'ambassadeur reçoit la conversation ainsi créée.
 
+### 4.4 `POST /conversations/{conversation}/escalation` ✅
+
+L'ambassadeur propose un relais professionnel (cf. §3.4.8). Il choisit un
+professionnel actif et vérifié, mais **ne transmet aucun contenu** et n'ouvre
+aucun accès avant le consentement de l'étudiant.
+
+- **Rôle** : `ambassador` participant à une conversation
+  `is_with_ambassador=true`.
+- **Erreurs** : `401`, `403`, `404`, `422`, `429`.
+
+### 4.5 Disponibilité
+
+L'ambassadeur ne reçoit de nouvelles orientations que si
+`users.is_available_for_chat=true` (défaut). La disponibilité est exposée dans
+`/care/ambassadors` et `GET /me/space`.
+
 ---
 
 ## 5. Espace Professionnel
@@ -1010,6 +1094,11 @@ Cf. §3.1.2. L'ambassadeur reçoit la conversation ainsi créée.
 - **Erreurs** : `401`, `403`, `404`, `422` (créneau réservé), `429`.
 
 ### 5.3 Rendez-vous professionnel (profil vérifié requis)
+
+> Les conversations issues d'une escalade ambassadeur → professionnel
+> (`chat_conversations.escalated_from_conversation_id` non nul) sont
+> accessibles au professionnel **uniquement après consentement de l'étudiant**,
+> sans `appointment`. Elles restent anonymisées côté étudiant.
 
 #### 5.3.1 `GET /pro/appointments` ✅
 
@@ -1130,6 +1219,10 @@ Note confidentielle de séance (accessible après confirmation).
 
 ### 5.4 Alertes (profil vérifié requis)
 
+> Une crise détectée dans un message étudiant crée automatiquement une
+> `urgent_alert` `open` et notifie les professionnels vérifiés, sans attendre
+> de consentement. Le message de l'alerte est générique (aucun contenu).
+
 #### 5.4.1 `GET /pro/alerts` ✅
 
 - **Rôle** : `professional` vérifié.
@@ -1169,10 +1262,26 @@ Note confidentielle de séance (accessible après confirmation).
 - Un message envoyé via le Chat peut être marqué `is_crisis=true` avec
   `crisis_keywords` (serveur). La conversation porte alors
   `crisis_flagged_at`.
+- Si l'expéditeur est un étudiant, une `urgent_alerts` (`status=open`) est
+  créée immédiatement, **sans attendre de consentement**. Son message est
+  générique : aucun contenu de conversation n'y est recopié.
+- Les professionnels vérifiés actifs reçoivent une notification d'alerte.
 - La réponse d'envoi peut inclure un bloc `crisis_alert` avec des contacts
   d'urgence.
 - Les contacts proviennent de `config/care.php`
   (`CARE_EMERGENCY_CONTACTS`) et de `GET /wellbeing/emergency-contacts`.
+
+### 6.2.1 Journal d'audit santé mentale
+
+- Chaque accès non-propriétaire d'un ambassadeur, professionnel ou administrateur
+  à une conversation, une note de séance ou un résultat de test étudiant écrit
+  une ligne dans `mental_health_audit_logs` : `accessor_id`, `student_id`,
+  `resource_type`, `resource_id`, `action`, `ip_address`, `user_agent`,
+  `accessed_at`.
+- Aucun corps de message, contenu de note ou résultat détaillé n'est journalisé.
+- L'accès en lecture aux messages d'une conversation
+  (`GET /conversations/{conversation}/messages`) est journalisé côté
+  ambassadeur/professionnel sous `resource_type=chat_conversation`.
 
 ### 6.3 Consentements
 
@@ -1211,6 +1320,8 @@ Note confidentielle de séance (accessible après confirmation).
 | Public | `GET /api/config/features` | — |
 | Étudiant — Care | `/care/ambassadors*`, `/care/professionals*`, `/care/appointments*`, `/care/alerts` | `student` pour les actions ; lecture professionnels ouverte aux authentifiés |
 | Étudiant — Chat | `/conversations*` | `student`, `ambassador`, `professional` |
+| Étudiant — Escalade | `/conversations/{id}/escalation/accept` | `student` destinataire |
+| Ambassadeur — Escalade | `/conversations/{id}/escalation` | `ambassador` participant |
 | Étudiant — WellBeing | `/wellbeing/*` | `student`, `ambassador`, `professional`, `admin` + consentement |
 | Ambassadeur | `/conversations*` | `ambassador` (étudiant anonymisé) |
 | Professionnel | `/pro/profile*` | `professional` |
@@ -1233,8 +1344,11 @@ Note confidentielle de séance (accessible après confirmation).
 | `/api/v1/pro/alerts` | `/api/pro/alerts` | ✅ déjà présent sous `/api/v1` |
 
 Règle : on **ajoute** les nouveaux chemins sans supprimer les alias existants
-tant que le frontend n'a pas migré. Aucun `migrate:fresh`, `rollback` ou
-suppression de table n'est autorisé sur la base partagée.
+tant que le frontend n'a pas migré. Les routes legacy `/appointments*` et les
+tables `appointment_slots` / `appointment_availabilities` sont **gelées** :
+elles restent lisibles pour compatibilité mais ne sont plus la cible
+fonctionnelle. Aucun `migrate:fresh`, `rollback` ou suppression de table n'est
+autorisé sur la base partagée.
 
 ---
 
@@ -1245,8 +1359,8 @@ suppression de table n'est autorisé sur la base partagée.
    les conversations. Faut-il une liste d'étudiants suivis, un tableau de bord
    ou des statistiques ?
 2. ✅ **Champs de `GET /care/ambassadors`** : arrêtés à `id`, `pseudonym`,
-   `role`, `role_label`, `is_verified`, `training_date`, `university`,
-   `is_active`.
+   `role`, `role_label`, `is_verified`, `is_available`, `training_date`,
+   `university`, `is_active`.
 3. ✅ **`GET /me/space`** : ajouté à l'étape 4 comme alias de
    `GET /api/auth/me`, conservé pour compatibilité.
 4. ✅ **Disclaimer** : aligné à l'étape 5 sur
@@ -1256,3 +1370,12 @@ suppression de table n'est autorisé sur la base partagée.
    d'environnement avant d'étendre le contrat.
 6. ✅ **Base `{APP_URL}/api/v1`** : retenue pour Care, Ambassadeur et
    Professionnel, avec conservation des alias legacy.
+7. ✅ **Escalade ambassadeur → professionnel** : implémentée à l'étape 3
+   révisée (proposition ambassadeur, consentement étudiant, nouvelle
+   conversation liée, notifications, audit).
+8. ✅ **Disponibilité ambassadeur** : colonne additive
+   `users.is_available_for_chat` (défaut `true`), filtrée dans la liste et
+   l'orientation.
+9. ✅ **Audit santé mentale** : table existante activée par
+   `MentalHealthAuditLogger` (accès conversation, note de séance, résultat de
+   test ; aucun contenu).

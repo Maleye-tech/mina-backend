@@ -35,8 +35,14 @@ class ConversationPolicy
 
         $appointment = $conversation->appointment;
 
-        if ($user->hasRole(UserRole::Professional) && $appointment === null) {
+        if ($user->hasRole(UserRole::Professional) && $appointment === null && $conversation->escalated_from_conversation_id === null) {
             return Response::denyAsNotFound('Cette conversation est introuvable.');
+        }
+
+        if ($appointment === null && $conversation->escalated_from_conversation_id !== null) {
+            if ($user->hasRole(UserRole::Professional) && ! $this->canUseProfessionalChat($user)) {
+                return Response::deny('Votre profil doit être actif, vérifié et votre charte acceptée pour utiliser la messagerie.');
+            }
         }
 
         if ($appointment !== null) {
@@ -73,6 +79,54 @@ class ConversationPolicy
 
         if ($conversation->appointment !== null && $conversation->appointment->status !== AppointmentStatus::Confirmed) {
             return Response::deny('Le tchat est fermé après la fin de la séance. Vous pouvez consulter les messages existants.');
+        }
+
+        return Response::allow();
+    }
+
+    public function proposeEscalation(User $user, Conversation $conversation): Response
+    {
+        if (! $conversation->hasParticipant($user)) {
+            return Response::denyAsNotFound('Cette conversation est introuvable.');
+        }
+
+        if (! $user->hasRole(UserRole::Ambassador)) {
+            return Response::deny('Seul un ambassadeur formé peut proposer un relais professionnel.');
+        }
+
+        if (! $conversation->is_with_ambassador) {
+            return Response::deny('Cette conversation ne concerne pas un accompagnement ambassadeur.');
+        }
+
+        $student = $conversation->otherParticipant($user);
+
+        if (! $student->hasRole(UserRole::Student)) {
+            return Response::deny('Cette conversation ne concerne pas un étudiant.');
+        }
+
+        if ($conversation->status === 'escaladee' || $conversation->status === 'escalation_proposed') {
+            return Response::deny('Une escalade est déjà en cours pour cette conversation.');
+        }
+
+        if ($conversation->escalatedTo()->exists()) {
+            return Response::deny('Cette conversation a déjà été escaladée.');
+        }
+
+        return Response::allow();
+    }
+
+    public function acceptEscalation(User $user, Conversation $conversation): Response
+    {
+        if (! $conversation->hasParticipant($user)) {
+            return Response::denyAsNotFound('Cette conversation est introuvable.');
+        }
+
+        if (! $user->hasRole(UserRole::Student)) {
+            return Response::deny('Seul l’étudiant concerné peut accepter le relais professionnel.');
+        }
+
+        if ($conversation->status !== 'escalation_proposed' || $conversation->escalation_professional_id === null) {
+            return Response::deny('Aucune proposition de relais professionnel n’est en attente.');
         }
 
         return Response::allow();

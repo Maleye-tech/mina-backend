@@ -25,6 +25,7 @@ class AmbassadorController extends Controller
             ->where('role', UserRole::Ambassador->value)
             ->where('is_active', true)
             ->where('is_ambassador_verified', true)
+            ->where('is_available_for_chat', true)
             ->orderBy('pseudonym')
             ->paginate(min($request->integer('per_page', 20), 50));
 

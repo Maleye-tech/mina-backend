@@ -3,11 +3,15 @@
 namespace Modules\Chat\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\MentalHealthAuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Modules\Appointments\Models\UrgentAlert;
+use Modules\Appointments\Notifications\UrgentAlertCreatedNotification;
 use Modules\Auth\Enums\UserRole;
 use Modules\Chat\Events\MessageSent;
 use Modules\Chat\Http\Requests\StoreMessageRequest;
@@ -23,7 +27,10 @@ class MessageController extends Controller
 
     private const MAX_PER_PAGE = 100;
 
-    public function __construct(private readonly CrisisDetectorService $crisisDetector) {}
+    public function __construct(
+        private readonly CrisisDetectorService $crisisDetector,
+        private readonly MentalHealthAuditLogger $auditLogger,
+    ) {}
 
     /**
      * Messages paginés (plus récents en premier).
@@ -50,6 +57,8 @@ class MessageController extends Controller
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
 
+        $this->auditMessageAccess($request, $conversation, 'view_messages');
+
         $messages = $conversation->messages()
             ->with('sender')
             ->orderByDesc('id')
@@ -68,8 +77,10 @@ class MessageController extends Controller
         $body = $request->string('body')->toString();
         $crisisAnalysis = $this->crisisDetector->analyze($body);
 
-        $message = DB::transaction(function () use ($request, $conversation, $body, $crisisAnalysis) {
+        $alert = null;
+        $message = DB::transaction(function () use ($request, $conversation, $body, $crisisAnalysis, &$alert) {
             $lockedConversation = Conversation::query()
+                ->with(['participantOne', 'participantTwo'])
                 ->whereKey($conversation->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -87,6 +98,19 @@ class MessageController extends Controller
 
             if ($crisisAnalysis['is_crisis']) {
                 $conversationData['crisis_flagged_at'] = now();
+
+                $student = $lockedConversation->participant_one_id === $request->user()->id
+                    ? $lockedConversation->participantOne
+                    : $lockedConversation->participantTwo;
+
+                if ($request->user()->hasRole(UserRole::Student) && $student?->hasRole(UserRole::Student)) {
+                    $alert = UrgentAlert::query()->create([
+                        'student_id' => $student->id,
+                        'appointment_id' => $lockedConversation->appointment_id,
+                        'message' => 'Alerte automatique : message potentiellement en crise détecté dans une conversation.',
+                        'status' => 'open',
+                    ]);
+                }
             }
 
             $lockedConversation->update($conversationData);
@@ -96,6 +120,14 @@ class MessageController extends Controller
 
         // Broadcast to Reverb
         event(new MessageSent($message->load('sender')));
+
+        if ($alert) {
+            User::query()
+                ->where('role', UserRole::Professional->value)
+                ->where('is_active', true)
+                ->whereHas('professionalCareProfile', fn ($profile) => $profile->verified())
+                ->each(fn (User $professional) => $professional->notify(new UrgentAlertCreatedNotification($alert)));
+        }
 
         $response = [
             'message' => 'Message envoyé.',
@@ -161,5 +193,17 @@ class MessageController extends Controller
             'message' => 'Signalement enregistré. Notre équipe de modération va examiner ce message.',
             'report_id' => $report->id,
         ], 201);
+    }
+
+    private function auditMessageAccess(Request $request, Conversation $conversation, string $action): void
+    {
+        $viewer = $request->user();
+        $other = $conversation->otherParticipant($viewer);
+
+        if (! $other->hasRole(UserRole::Student)) {
+            return;
+        }
+
+        $this->auditLogger->logAccess($viewer, $other, 'chat_conversation', $conversation->id, $action, $request);
     }
 }

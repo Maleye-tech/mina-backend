@@ -24,6 +24,10 @@ class Conversation extends Model
         'last_message_at',
         'is_with_ambassador',
         'crisis_flagged_at',
+        'escalated_from_conversation_id',
+        'escalated_at',
+        'escalation_professional_id',
+        'escalation_proposed_at',
         'status',
     ];
 
@@ -33,6 +37,8 @@ class Conversation extends Model
             'last_message_at' => 'datetime',
             'is_with_ambassador' => 'boolean',
             'crisis_flagged_at' => 'datetime',
+            'escalated_at' => 'datetime',
+            'escalation_proposed_at' => 'datetime',
         ];
     }
 
@@ -59,6 +65,21 @@ class Conversation extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class, 'conversation_id');
+    }
+
+    public function escalatedFrom(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'escalated_from_conversation_id');
+    }
+
+    public function escalatedTo(): HasMany
+    {
+        return $this->hasMany(self::class, 'escalated_from_conversation_id');
+    }
+
+    public function escalationProfessional(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'escalation_professional_id');
     }
 
     public function lastMessage(): HasOne
