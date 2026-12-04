@@ -12,7 +12,7 @@ return [
     | impératif produit : il ne doit jamais être retiré des réponses.
     |
     */
-    'disclaimer' => "Ce n'est pas un diagnostic médical.",
+    'disclaimer' => 'Ce résultat est une orientation, pas un diagnostic',
 
     /*
     |--------------------------------------------------------------------------

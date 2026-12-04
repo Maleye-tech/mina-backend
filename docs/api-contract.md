@@ -110,10 +110,8 @@ Réponse d'action (création, mise à jour, suppression) : objet nommé, par exe
 - **Ambassadeur = premier contact** : le libellé côté étudiant est
   « Discuter avec un ambassadeur ». On n'emploie jamais « rendez-vous » pour
   un échange avec un ambassadeur (le terme est réservé aux professionnels).
-- **Disclaimer tests mentaux** (valeur cible exacte) :
+- **Disclaimer tests mentaux** (valeur exacte, alignée à l'étape 5) :
   « Ce résultat est une orientation, pas un diagnostic ».
-  ⚠️ La valeur actuellement renvoyée par l'API est
-  « Ce n'est pas un diagnostic médical. » ; l'alignement est prévu à l'étape 5.
 - **Fonctionnalités masquées** : `GET /api/config/features` expose
   `library`, `anatomy3d`, `mental_tests`. Quand une fonctionnalité est
   désactivée, ses routes répondent `404` (la Library est déjà protégée par
@@ -663,7 +661,7 @@ Ouvre ou retrouve une conversation directe.
       "type_label": "Anxiété",
       "questions_count": 6,
       "questions": [],
-      "disclaimer": "Ce n'est pas un diagnostic médical.",
+      "disclaimer": "Ce résultat est une orientation, pas un diagnostic",
       "created_at": "2026-11-01T09:00:00+00:00"
     }
   ],
@@ -672,8 +670,7 @@ Ouvre ou retrouve une conversation directe.
 }
 ```
 
-> ⚠️ `disclaimer` cible : « Ce résultat est une orientation, pas un diagnostic »
-> (alignement étape 5).
+> ✅ `disclaimer` : « Ce résultat est une orientation, pas un diagnostic ».
 
 - **Erreurs** : `401`, `403` (rôle ou consentement), `422`, `429`.
 
@@ -702,7 +699,7 @@ Ouvre ou retrouve une conversation directe.
         ]
       }
     ],
-    "disclaimer": "Ce n'est pas un diagnostic médical.",
+    "disclaimer": "Ce résultat est une orientation, pas un diagnostic",
     "created_at": "2026-11-01T09:00:00+00:00"
   }
 }
@@ -739,7 +736,7 @@ Ouvre ou retrouve une conversation directe.
     "percentage": 44,
     "level": "modéré",
     "feedback": null,
-    "disclaimer": "Ce n'est pas un diagnostic médical.",
+    "disclaimer": "Ce résultat est une orientation, pas un diagnostic",
     "answers": [
       { "question_id": 10, "option_key": "2" },
       { "question_id": 11, "option_key": "1" }
@@ -752,7 +749,7 @@ Ouvre ou retrouve une conversation directe.
     },
     "created_at": "2026-12-03T10:20:00+00:00"
   },
-  "disclaimer": "Ce n'est pas un diagnostic médical."
+  "disclaimer": "Ce résultat est une orientation, pas un diagnostic"
 }
 ```
 
@@ -1250,11 +1247,11 @@ suppression de table n'est autorisé sur la base partagée.
 2. ✅ **Champs de `GET /care/ambassadors`** : arrêtés à `id`, `pseudonym`,
    `role`, `role_label`, `is_verified`, `training_date`, `university`,
    `is_active`.
-3. **`GET /me/space`** : conserver ce chemin cible ou garder
-   `GET /api/auth/me` comme seul endpoint ?
-4. **Disclaimer** : confirmer le remplacement de
-   « Ce n'est pas un diagnostic médical. » par
-   « Ce résultat est une orientation, pas un diagnostic » (étape 5).
+3. ✅ **`GET /me/space`** : ajouté à l'étape 4 comme alias de
+   `GET /api/auth/me`, conservé pour compatibilité.
+4. ✅ **Disclaimer** : aligné à l'étape 5 sur
+   « Ce résultat est une orientation, pas un diagnostic »
+   (`TestScoringService::DISCLAIMER` et `config('wellbeing.disclaimer')`).
 5. **Anatomie 3D** : préciser le fournisseur, les endpoints et les variables
    d'environnement avant d'étendre le contrat.
 6. ✅ **Base `{APP_URL}/api/v1`** : retenue pour Care, Ambassadeur et

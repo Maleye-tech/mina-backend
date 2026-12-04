@@ -78,7 +78,7 @@ class TestScoringServiceTest extends TestCase
 
     public function test_the_disclaimer_is_the_required_exact_text(): void
     {
-        $this->assertSame("Ce n'est pas un diagnostic médical.", TestScoringService::DISCLAIMER);
+        $this->assertSame('Ce résultat est une orientation, pas un diagnostic', TestScoringService::DISCLAIMER);
         $this->assertSame(TestScoringService::DISCLAIMER, config('wellbeing.disclaimer'));
     }
 }

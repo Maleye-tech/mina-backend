@@ -20,7 +20,7 @@ class TestScoringService
     /**
      * Avertissement obligatoire renvoyé avec chaque résultat.
      */
-    public const DISCLAIMER = "Ce n'est pas un diagnostic médical.";
+    public const DISCLAIMER = 'Ce résultat est une orientation, pas un diagnostic';
 
     /**
      * Enregistrer les réponses d'un utilisateur et calculer son score.
