@@ -797,18 +797,18 @@ Ouvre ou retrouve une conversation directe.
 
 ### 3.6 Espace « Moi »
 
-#### 3.6.1 `GET /me/space` 🚧
+#### 3.6.1 `GET /me/space` ✅
 
 Profil complet de l'utilisateur courant (étudiant, ambassadeur, professionnel).
-Alias cible de l'implémentation actuelle `GET /api/auth/me` ✅ (même payload
-issu de `AuthController::present()`).
+Alias canonique de `GET /api/auth/me` ✅ : même contrôleur, même payload, même
+enveloppe `user`.
 
 - **Rôle** : authentifié.
 - **Réponse `200`** :
 
 ```json
 {
-  "data": {
+  "user": {
     "id": 5,
     "name": "Awa Diallo",
     "email": "awa@example.com",
@@ -821,8 +821,8 @@ issu de `AuthController::present()`).
       "notifications_enabled": true
     },
     "consents": {
-      "personal_data": "accepted",
-      "mental_health_data": "accepted"
+      "personal_data": { "granted": true, "version": "1.0", "recorded_at": "2026-11-01T09:00:00+00:00" },
+      "mental_health_data": { "granted": true, "version": "1.0", "recorded_at": "2026-11-01T09:00:00+00:00" }
     },
     "role_profile": {
       "type": "student",
@@ -849,7 +849,8 @@ issu de `AuthController::present()`).
 
 > ⚠️ Ce endpoint est le **seul** autorisé à exposer nom, e-mail et université.
 > Il n'est jamais consommé par un ambassadeur ou un professionnel pour un
-> étudiant.
+> étudiant. Aucune donnée Care (rendez-vous, alertes, conversations, tests)
+> n'est incluse dans cette réponse.
 
 - **Erreurs** : `401`.
 
@@ -1231,6 +1232,7 @@ Note confidentielle de séance (accessible après confirmation).
 | `/api/v1/care/alerts` | `/api/alerts` | ✅ ajouté (étape 3) |
 | `/api/v1/care/ambassadors` | — (nouveau) | ✅ ajouté (étape 3) |
 | `/api/v1/care/ambassadors/request` | `/api/v1/chat/request-ambassador` | ✅ ajouté (étape 3) |
+| `/api/v1/me/space` | `/api/auth/me` | ✅ ajouté (étape 4) |
 | `/api/v1/pro/alerts` | `/api/pro/alerts` | ✅ déjà présent sous `/api/v1` |
 
 Règle : on **ajoute** les nouveaux chemins sans supprimer les alias existants
