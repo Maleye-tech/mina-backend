@@ -5,6 +5,7 @@ namespace Modules\Library\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Library\Database\Factories\LevelFactory;
 
 class Level extends Model
@@ -46,6 +47,16 @@ class Level extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('sort_order')->orderBy('name');
+    }
+
+    public function contents(): HasMany
+    {
+        return $this->hasMany(Content::class);
+    }
+
+    public function podcasts(): HasMany
+    {
+        return $this->hasMany(Podcast::class);
     }
 
     protected static function newFactory(): LevelFactory
