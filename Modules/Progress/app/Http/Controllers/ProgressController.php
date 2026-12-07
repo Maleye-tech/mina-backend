@@ -36,17 +36,21 @@ class ProgressController extends Controller
 
     public function stats(ProgressStatsRequest $request): JsonResponse
     {
+        $subjectId = $request->filled('subject_id') ? $request->integer('subject_id') : null;
+
         return response()->json($this->progress->stats(
             $request->user(),
-            $request->integer('subject_id')
+            $subjectId,
         ));
     }
 
     public function history(ProgressHistoryRequest $request): \Illuminate\Http\Resources\Json\AnonymousResourceCollection
     {
+        $subjectId = $request->filled('subject_id') ? $request->integer('subject_id') : null;
+
         return AttemptHistoryResource::collection($this->progress->history(
             $request->user(),
-            $request->integer('subject_id'),
+            $subjectId,
             (int) $request->integer('per_page', 15),
         ));
     }
